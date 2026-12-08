@@ -97,7 +97,16 @@ export class ConfigurationService {
             sanitized.sslCaFile = cluster.sslCaFile;
             sanitized.sslCertFile = cluster.sslCertFile;
             sanitized.sslKeyFile = cluster.sslKeyFile;
+        }
+
+        if (cluster.rejectUnauthorized !== undefined) {
             sanitized.rejectUnauthorized = cluster.rejectUnauthorized;
+        }
+
+        // Schema Registry metadata (credentials stored via CredentialManager)
+        if (cluster.schemaRegistryType) {
+            sanitized.schemaRegistryType = cluster.schemaRegistryType;
+            sanitized.schemaRegistryUrl = cluster.schemaRegistryUrl;
         }
 
         return sanitized;

@@ -83,15 +83,27 @@ export class KafkaClientManager {
     async addClusterFromConnection(connection: ClusterConnection) {
         this.logger.info(`Adding cluster: ${connection.name} (type: ${connection.type})`);
 
-        // Store sensitive credentials in SecretStorage
+        // Store sensitive credentials in SecretStorage, then clear plaintext from memory
         if (this.credentialManager) {
             if (connection.saslPassword) {
                 await this.credentialManager.storePassword(connection.name, 'sasl', connection.saslPassword);
                 this.logger.debug(`Stored SASL password for ${connection.name}`);
+                delete connection.saslPassword;
             }
             if (connection.sslPassword) {
                 await this.credentialManager.storePassword(connection.name, 'ssl', connection.sslPassword);
                 this.logger.debug(`Stored SSL password for ${connection.name}`);
+                delete connection.sslPassword;
+            }
+            if (connection.schemaRegistryApiKey || connection.schemaRegistryApiSecret) {
+                await this.credentialManager.storeSchemaRegistryCredentials(
+                    connection.name,
+                    connection.schemaRegistryApiKey || '',
+                    connection.schemaRegistryApiSecret || ''
+                );
+                this.logger.debug(`Stored Schema Registry credentials for ${connection.name}`);
+                delete connection.schemaRegistryApiKey;
+                delete connection.schemaRegistryApiSecret;
             }
         }
 
@@ -1310,6 +1322,20 @@ export class KafkaClientManager {
                 }
 
                 try {
+                    // Migrate any legacy plaintext credentials still present in settings
+                    if (this.credentialManager) {
+                        const legacyCreds = {
+                            saslPassword: cluster.saslPassword,
+                            sslPassword: cluster.sslPassword,
+                            schemaRegistryApiKey: cluster.schemaRegistryApiKey,
+                            schemaRegistryApiSecret: cluster.schemaRegistryApiSecret
+                        };
+                        if (Object.values(legacyCreds).some(v => !!v)) {
+                            await this.credentialManager.migrateFromPlainText(cluster.name, legacyCreds);
+                            this.logger.info(`Migrated plaintext credentials for ${cluster.name}`);
+                        }
+                    }
+
                     // Reconstruct the full cluster connection from saved config
                     const connection: ClusterConnection = {
                         name: cluster.name,
@@ -1325,13 +1351,18 @@ export class KafkaClientManager {
 
                         // SASL fields
                         saslMechanism: cluster.saslMechanism,
-                        // Note: We don't save passwords, so SASL clusters will need re-authentication
+                        saslUsername: cluster.saslUsername,
+                        // Passwords come from SecretStorage, not settings
 
                         // SSL fields
                         sslCaFile: cluster.sslCaFile,
                         sslCertFile: cluster.sslCertFile,
                         sslKeyFile: cluster.sslKeyFile,
-                        rejectUnauthorized: cluster.rejectUnauthorized
+                        rejectUnauthorized: cluster.rejectUnauthorized,
+
+                        // Schema Registry (non-secret metadata only)
+                        schemaRegistryType: cluster.schemaRegistryType,
+                        schemaRegistryUrl: cluster.schemaRegistryUrl
                     };
 
                     // Use the same method as adding a new cluster to ensure consistency

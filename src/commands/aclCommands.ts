@@ -75,7 +75,12 @@ export async function showACLDetails(clientManager: KafkaClientManager, node: { 
                 {
                     title: 'Description',
                     icon: '📝',
-                    html: `<p style="padding: 10px; line-height: 1.8;">${aclDetails.description}</p>`
+                    properties: [
+                        {
+                            label: 'Summary',
+                            value: aclDetails.description
+                        }
+                    ]
                 }
             ]
         };

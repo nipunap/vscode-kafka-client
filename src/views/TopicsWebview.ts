@@ -312,8 +312,8 @@ export class TopicsWebview {
     <script>
         const vscode = acquireVsCodeApi();
         
-        // SEC-3.7-1: All topic names are escaped before rendering
-        const allTopics = ${JSON.stringify(topics.map(t => escapeHtml(t)))};
+        // Raw topic names (JSON-encoded). Escape < for script-context safety; HTML-escape at render.
+        const allTopics = ${JSON.stringify(topics).replace(/</g, '\\u003c')};
         let filteredTopics = [...allTopics];
         let currentPage = 1;
         const pageSize = ${this.PAGE_SIZE};
@@ -363,17 +363,18 @@ export class TopicsWebview {
             } else {
                 tbody.innerHTML = pageTopics.map((topic, idx) => {
                     const globalIndex = start + idx + 1;
+                    const safeTopic = escapeHtml(topic);
                     return \`
                         <tr>
                             <td>\${globalIndex}</td>
                             <td>
-                                <span class="topic-name" onclick="viewTopic('\${topic}')">\${topic}</span>
+                                <span class="topic-name" data-action="view" data-topic="\${safeTopic}">\${safeTopic}</span>
                             </td>
                             <td>
                                 <div class="actions">
-                                    <button class="btn btn-secondary" onclick="viewTopic('\${topic}')">📊 Details</button>
-                                    <button class="btn btn-secondary" onclick="consumeTopic('\${topic}')">📥 Consume</button>
-                                    <button class="btn btn-secondary" onclick="produceTopic('\${topic}')">📤 Produce</button>
+                                    <button class="btn btn-secondary" data-action="view" data-topic="\${safeTopic}">📊 Details</button>
+                                    <button class="btn btn-secondary" data-action="consume" data-topic="\${safeTopic}">📥 Consume</button>
+                                    <button class="btn btn-secondary" data-action="produce" data-topic="\${safeTopic}">📤 Produce</button>
                                 </div>
                             </td>
                         </tr>
@@ -383,6 +384,25 @@ export class TopicsWebview {
 
             updatePagination();
         }
+
+        document.getElementById('topicsBody').addEventListener('click', (event) => {
+            const target = event.target.closest('[data-action][data-topic]');
+            if (!target) {
+                return;
+            }
+            const topicName = target.getAttribute('data-topic');
+            const action = target.getAttribute('data-action');
+            if (!topicName || !action) {
+                return;
+            }
+            if (action === 'view') {
+                viewTopic(topicName);
+            } else if (action === 'consume') {
+                consumeTopic(topicName);
+            } else if (action === 'produce') {
+                produceTopic(topicName);
+            }
+        });
 
         function updatePagination() {
             const currentTotalPages = Math.ceil(filteredTopics.length / pageSize);

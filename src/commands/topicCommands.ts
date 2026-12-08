@@ -335,12 +335,9 @@ export async function showTopicDetails(clientManager: KafkaClientManager, node: 
                     const { SchemaRegistryService } = await import('../services/SchemaRegistryService');
                     const { CredentialManager } = await import('../infrastructure/CredentialManager');
                     const credentialManager = new CredentialManager(context.secrets);
+                    // Credentials come from SecretStorage via CredentialManager
                     const schemaService = new SchemaRegistryService(
-                        { 
-                            url: schemaRegistryUrl,
-                            username: clusterConfig.schemaRegistryApiKey,
-                            password: clusterConfig.schemaRegistryApiSecret
-                        },
+                        { url: schemaRegistryUrl },
                         credentialManager,
                         node.clusterName
                     );

@@ -7,6 +7,7 @@ import { AuditLog } from '../infrastructure/AuditLog';
 import { ErrorHandler } from '../infrastructure/ErrorHandler';
 import { InputValidator } from '../utils/inputValidator';
 import { Logger } from '../infrastructure/Logger';
+import { escapeHtml } from '../utils/htmlEscape';
 
 /**
  * Show audit log viewer
@@ -223,11 +224,11 @@ function getAuditLogHtml(entries: any[], stats: any): string {
                     <tbody>
                         ${entries.map(entry => `
                             <tr>
-                                <td>${new Date(entry.timestamp).toLocaleString()}</td>
-                                <td>${entry.operation}</td>
-                                <td>${entry.cluster}</td>
-                                <td>${entry.resource || '-'}</td>
-                                <td class="${entry.result.toLowerCase()}">${entry.result}</td>
+                                <td>${escapeHtml(new Date(entry.timestamp).toLocaleString())}</td>
+                                <td>${escapeHtml(String(entry.operation))}</td>
+                                <td>${escapeHtml(entry.cluster)}</td>
+                                <td>${escapeHtml(entry.resource || '-')}</td>
+                                <td class="${escapeHtml(entry.result.toLowerCase())}">${escapeHtml(entry.result)}</td>
                                 <td>${entry.duration ? entry.duration + 'ms' : '-'}</td>
                             </tr>
                         `).join('')}

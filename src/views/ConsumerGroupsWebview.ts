@@ -318,7 +318,7 @@ export class ConsumerGroupsWebview {
         const vscode = acquireVsCodeApi();
         
         // SEC-3.7-2: Escape HTML in JavaScript context
-        const allGroups = ${JSON.stringify(groups.map(g => ({ groupId: g.groupId, state: g.state })))};
+        const allGroups = ${JSON.stringify(groups.map(g => ({ groupId: g.groupId, state: g.state }))).replace(/</g, '\\u003c')};
         let filteredGroups = [...allGroups];
         let currentPage = 1;
         const pageSize = ${this.PAGE_SIZE};
@@ -382,15 +382,14 @@ export class ConsumerGroupsWebview {
             tbody.innerHTML = pageGroups.map((group, idx) => {
                 const globalIdx = startIdx + idx + 1;
                 const escapedGroupId = escapeHtml(group.groupId);
-                const escapedState = escapeHtml(group.state);
                 const stateClass = getStateClass(group.state);
-                const stateLabel = getStateLabel(group.state);
+                const stateLabel = escapeHtml(getStateLabel(group.state));
 
                 return \`
                     <tr>
                         <td>\${globalIdx}</td>
                         <td>
-                            <span class="group-name" onclick="viewConsumerGroup('\${escapedGroupId}')">
+                            <span class="group-name" data-action="view" data-group-id="\${escapedGroupId}">
                                 \${escapedGroupId}
                             </span>
                         </td>
@@ -399,7 +398,7 @@ export class ConsumerGroupsWebview {
                         </td>
                         <td>
                             <div class="actions">
-                                <button class="btn" onclick="viewConsumerGroup('\${escapedGroupId}')">
+                                <button class="btn" data-action="view" data-group-id="\${escapedGroupId}">
                                     📊 Details
                                 </button>
                             </div>
@@ -410,6 +409,17 @@ export class ConsumerGroupsWebview {
 
             updatePaginationControls();
         }
+
+        document.getElementById('groupsBody').addEventListener('click', (event) => {
+            const target = event.target.closest('[data-action][data-group-id]');
+            if (!target) {
+                return;
+            }
+            const groupId = target.getAttribute('data-group-id');
+            if (groupId) {
+                viewConsumerGroup(groupId);
+            }
+        });
 
         function updatePaginationControls() {
             const totalPagesForFiltered = Math.ceil(filteredGroups.length / pageSize);

@@ -214,6 +214,31 @@ suite('TopicsWebview Test Suite', () => {
             assert.ok(html.includes('function escapeHtml(unsafe)'), 'Should have escapeHtml function');
             assert.ok(html.includes('div.textContent = unsafe'), 'Should use textContent for escaping');
         });
+
+        test('should use data attributes instead of onclick with topic names', async () => {
+            const topics = [`evil'topic`, 'normal-topic'];
+            const clusterName = 'test-cluster';
+
+            const createWebviewPanelStub = sandbox.stub(vscode.window, 'createWebviewPanel');
+            const mockPanel = {
+                webview: {
+                    html: '',
+                    onDidReceiveMessage: sandbox.stub().returns({ dispose: () => {} })
+                },
+                onDidDispose: sandbox.stub().returns({ dispose: () => {} }),
+                reveal: sandbox.stub(),
+                dispose: sandbox.stub()
+            };
+            createWebviewPanelStub.returns(mockPanel as any);
+
+            await topicsWebview.show(clusterName, topics);
+
+            const html = mockPanel.webview.html;
+            assert.ok(html.includes('data-action="view"'), 'Should use data-action for view');
+            assert.ok(html.includes('data-topic='), 'Should use data-topic attributes');
+            assert.ok(!html.includes("onclick=\"viewTopic('"), 'Should not embed topic names in onclick');
+            assert.ok(!html.includes("onclick='viewTopic('"), 'Should not embed topic names in onclick');
+        });
     });
 
     suite('Command Whitelist (SEC-3.7-3)', () => {
