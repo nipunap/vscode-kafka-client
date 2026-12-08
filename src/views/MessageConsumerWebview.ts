@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import { KafkaClientManager } from '../kafka/kafkaClientManager';
 import { Logger } from '../infrastructure/Logger';
 import { EventBus, KafkaEvents } from '../infrastructure/EventBus';
+import { escapeHtml } from '../utils/htmlEscape';
+import { getWebviewCspMeta } from '../utils/webviewCsp';
 
 interface ConsumedMessage {
     topic: string;
@@ -413,11 +415,13 @@ export class MessageConsumerWebview {
     }
 
     private getHtmlContent(): string {
+        const csp = getWebviewCspMeta(this.panel?.webview.cspSource || '');
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    ${csp}
     <title>Kafka Message Consumer</title>
     <style>
         * {
@@ -721,7 +725,7 @@ export class MessageConsumerWebview {
 </head>
 <body>
     <div class="header">
-        <div class="title">📨 Message Consumer: ${this.topicName}</div>
+        <div class="title">📨 Message Consumer: ${escapeHtml(this.topicName)}</div>
     </div>
 
     <div class="controls">

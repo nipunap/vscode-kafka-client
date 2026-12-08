@@ -3,11 +3,13 @@ import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as ini from 'ini';
+import { Logger } from '../infrastructure/Logger';
 
 /**
  * AWS MSK IAM authentication provider for KafkaJS
  */
 export class MSKIAMAuthenticator {
+    private logger = Logger.getLogger('MSKIAMAuthenticator');
     private region: string;
     private profile?: string;
     private assumeRoleArn?: string;
@@ -30,7 +32,9 @@ export class MSKIAMAuthenticator {
         // Check if we have a valid cached token (with 1 minute buffer before expiration)
         const now = Date.now();
         if (this.cachedToken && this.cachedToken.expiresAt > now) {
-            console.log('♻️  Using cached MSK IAM token (expires in', Math.floor((this.cachedToken.expiresAt - now) / 1000), 'seconds)');
+            this.logger.debug(
+                `Using cached MSK IAM token (expires in ${Math.floor((this.cachedToken.expiresAt - now) / 1000)}s)`
+            );
             return {
                 username: this.cachedToken.token,
                 password: this.cachedToken.token
@@ -39,11 +43,11 @@ export class MSKIAMAuthenticator {
 
         // Prevent race condition: if token generation is already in progress, wait for it
         if (this.tokenGenerationPromise) {
-            console.log('⏳ Token generation already in progress, waiting for completion...');
+            this.logger.debug('Token generation already in progress, waiting for completion');
             return await this.tokenGenerationPromise;
         }
 
-        console.log('🔄 Generating NEW MSK IAM token...');
+        this.logger.debug('Generating new MSK IAM token');
 
         // Store the promise to prevent concurrent generation
         this.tokenGenerationPromise = this.generateTokenInternal();
@@ -111,10 +115,9 @@ export class MSKIAMAuthenticator {
                     throw new Error('Token generation returned empty or invalid token');
                 }
 
-                console.log('✅ Generated NEW MSK IAM auth token successfully:', {
-                    tokenLength: authTokenResponse.token?.length || 0,
-                    tokenPrefix: authTokenResponse.token?.substring(0, 50) + '...'
-                });
+                this.logger.debug(
+                    `Generated new MSK IAM auth token successfully (length=${authTokenResponse.token?.length || 0})`
+                );
 
                 // Cache the token for 14 minutes (AWS tokens are valid for 15 minutes, use 14 for safety)
                 const tokenLifetimeMs = 14 * 60 * 1000; // 14 minutes
@@ -122,7 +125,7 @@ export class MSKIAMAuthenticator {
                     token: authTokenResponse.token,
                     expiresAt: Date.now() + tokenLifetimeMs
                 };
-                console.log('💾 Cached token for', tokenLifetimeMs / 1000, 'seconds (will reuse until expiration)');
+                this.logger.debug(`Cached MSK IAM token for ${tokenLifetimeMs / 1000}s`);
 
                 // Return in the format KafkaJS expects for SASL/OAUTHBEARER
                 return {
@@ -399,7 +402,7 @@ export function createMSKIAMAuthMechanism(region: string, profile?: string, assu
                     value: password // The token is used as the value in OAUTHBEARER
                 };
             } catch (error: any) {
-                console.error('Failed to generate MSK IAM auth token:', error);
+                Logger.getLogger('MSKIAMAuthenticator').error('Failed to generate MSK IAM auth token', error);
                 throw error;
             }
         }

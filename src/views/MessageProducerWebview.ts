@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import { KafkaClientManager } from '../kafka/kafkaClientManager';
 import { Logger } from '../infrastructure/Logger';
 import { CredentialManager } from '../infrastructure/CredentialManager';
+import { escapeHtml } from '../utils/htmlEscape';
+import { getWebviewCspMeta } from '../utils/webviewCsp';
 
 interface ProducerMessage {
     key?: string;
@@ -203,12 +205,9 @@ export class MessageProducerWebview {
             const { SchemaRegistryService } = await import('../services/SchemaRegistryService');
 
             // Use injected credentialManager
+            // Credentials come from SecretStorage via CredentialManager
             const schemaService = new SchemaRegistryService(
-                {
-                    url: schemaRegistryUrl,
-                    username: clusterConfig.schemaRegistryApiKey,
-                    password: clusterConfig.schemaRegistryApiSecret
-                },
+                { url: schemaRegistryUrl },
                 this.credentialManager,
                 this.clusterName
             );
@@ -344,11 +343,13 @@ export class MessageProducerWebview {
     }
 
     private getHtmlContent(): string {
+        const csp = getWebviewCspMeta(this.panel?.webview.cspSource || '');
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    ${csp}
     <title>Kafka Message Producer</title>
     <style>
         * {
@@ -552,7 +553,7 @@ export class MessageProducerWebview {
 </head>
 <body>
     <div class="header">
-        <div class="title">📤 Message Producer: ${this.topicName}</div>
+        <div class="title">📤 Message Producer: ${escapeHtml(this.topicName)}</div>
     </div>
 
     <div class="status-bar">

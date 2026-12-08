@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as ini from 'ini';
 import { ClusterConnection } from './clusterConnectionForm';
 import { sanitizeBrokerList } from '../utils/validators';
+import { getWebviewCspMeta } from '../utils/webviewCsp';
 
 interface AWSProfile {
     name: string;
@@ -319,11 +320,13 @@ export class ClusterConnectionWebview {
     }
 
     private getHtmlContent(): string {
+        const csp = getWebviewCspMeta(this.panel?.webview.cspSource || '');
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    ${csp}
     <title>Add Kafka Cluster</title>
     <style>
         body {
@@ -1182,11 +1185,20 @@ export class ClusterConnectionWebview {
                     message.clusters.forEach(cluster => {
                         const div = document.createElement('div');
                         div.className = 'cluster-option';
-                        div.innerHTML = \`
-                            <strong>\${cluster.clusterName}</strong>
-                            <span class="status-badge">\${cluster.state}</span><br>
-                            <small>\${cluster.clusterType} - \${cluster.clusterArn}</small>
-                        \`;
+
+                        const nameEl = document.createElement('strong');
+                        nameEl.textContent = cluster.clusterName || '';
+                        const badge = document.createElement('span');
+                        badge.className = 'status-badge';
+                        badge.textContent = cluster.state || '';
+                        const meta = document.createElement('small');
+                        meta.textContent = (cluster.clusterType || '') + ' - ' + (cluster.clusterArn || '');
+
+                        div.appendChild(nameEl);
+                        div.appendChild(badge);
+                        div.appendChild(document.createElement('br'));
+                        div.appendChild(meta);
+
                         div.onclick = () => {
                             // Clear selection in this list only
                             clusterList.querySelectorAll('.cluster-option').forEach(el =>
@@ -1201,8 +1213,14 @@ export class ClusterConnectionWebview {
                     break;
 
                 case 'error':
-                    document.getElementById('discoverStatus').innerHTML =
-                        '<div class="error">' + message.message + '</div>';
+                    {
+                        const statusEl = document.getElementById('discoverStatus');
+                        statusEl.textContent = '';
+                        const err = document.createElement('div');
+                        err.className = 'error';
+                        err.textContent = message.message || 'Unknown error';
+                        statusEl.appendChild(err);
+                    }
                     break;
             }
         });

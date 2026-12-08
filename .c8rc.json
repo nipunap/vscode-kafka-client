@@ -8,7 +8,8 @@
     "out/forms/**/*.js",
     "out/views/**/*.js",
     "out/utils/**/*.js",
-    "out/infrastructure/**/*.js"
+    "out/infrastructure/**/*.js",
+    "out/services/**/*.js"
   ],
   "exclude": [
     "out/test/**",

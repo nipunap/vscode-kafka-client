@@ -648,7 +648,7 @@
     "test": "node ./out/test/runTest.js",
     "test:coverage": "c8 npm test",
     "test:coverage:report": "c8 report --reporter=text --reporter=lcov --reporter=html",
-    "test:unit": "mocha --require ts-node/register 'src/test/suite/**/*.test.ts'",
+    "test:unit": "mocha --ui tdd --require ./src/test/vscode-mock.js --require ts-node/register 'src/test/suite/**/*.test.ts'",
     "package": "node scripts/package-bundled.js",
     "publish": "node scripts/publish.js",
     "release": "commit-and-tag-version",

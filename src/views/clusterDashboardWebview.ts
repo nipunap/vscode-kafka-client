@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import { KafkaClientManager } from '../kafka/kafkaClientManager';
+import { escapeHtml } from '../utils/htmlEscape';
+import { getWebviewCspMeta } from '../utils/webviewCsp';
 
 // Constants for cluster dashboard operations
 const TOPIC_BATCH_SIZE = 20;  // Number of topics to process in parallel per batch
@@ -533,12 +535,15 @@ export class ClusterDashboardWebview {
     }
 
     private getLoadingHtml(clusterName: string): string {
+        const safeName = escapeHtml(clusterName);
+        const csp = getWebviewCspMeta(this.panel?.webview.cspSource || '');
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Loading Dashboard - ${clusterName}</title>
+    ${csp}
+    <title>Loading Dashboard - ${safeName}</title>
     <style>
         * {
             margin: 0;
@@ -638,7 +643,7 @@ export class ClusterDashboardWebview {
     <div id="loadingContainer" class="loading-container">
         <div class="spinner"></div>
         <h2>Loading Dashboard</h2>
-        <p id="loadingStep">Fetching cluster statistics for ${clusterName}...</p>
+        <p id="loadingStep">Fetching cluster statistics for ${safeName}...</p>
         <div style="width: 300px; margin: 20px auto 0;">
             <div style="background: var(--vscode-progressBar-background); height: 8px; border-radius: 4px; overflow: hidden;">
                 <div id="progressBar" style="background: var(--vscode-button-background); height: 100%; width: 0%; transition: width 0.3s ease;"></div>
@@ -655,9 +660,14 @@ export class ClusterDashboardWebview {
 
     <div id="dashboardContent"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script>
         const vscode = acquireVsCodeApi();
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
 
         // Listen for messages from extension
         window.addEventListener('message', event => {
@@ -820,7 +830,7 @@ export class ClusterDashboardWebview {
                 <div class="header">
                     <div class="header-info">
                         <h1>🎛️ Cluster Dashboard</h1>
-                        <p style="margin: 5px 0 0; color: var(--vscode-descriptionForeground);">\${stats.clusterName}</p>
+                        <p style="margin: 5px 0 0; color: var(--vscode-descriptionForeground);">\${escapeHtml(stats.clusterName)}</p>
                         <span class="cache-badge">📍 Data age: \${cacheInfo} | Last updated: \${new Date(stats.timestamp).toLocaleTimeString()}</span>
                     </div>
                     <div class="header-actions">
@@ -836,9 +846,9 @@ export class ClusterDashboardWebview {
                 </div>
 
                 <div class="charts-grid">
-                    <div class="chart-card"><h3 title="Distribution of consumer groups by state (Stable, Empty, Dead, etc.)" style="cursor: help;">Consumer Group States</h3><div class="chart-container"><canvas id="consumerGroupChart"></canvas></div></div>
-                    <div class="chart-card"><h3 title="Partition distribution: Leaders (blue), Replicas (green), ISR (orange) across brokers" style="cursor: help;">Partition Distribution Across Brokers</h3><div class="chart-container"><canvas id="brokerChart"></canvas></div></div>
-                    <div class="chart-card"><h3 title="Number of topics with each replication factor (RF=3 recommended for production)" style="cursor: help;">Replication Factor Distribution</h3><div class="chart-container"><canvas id="replicationChart"></canvas></div></div>
+                    <div class="chart-card"><h3 title="Distribution of consumer groups by state (Stable, Empty, Dead, etc.)" style="cursor: help;">Consumer Group States</h3><div class="chart-container" id="consumerGroupChart"></div></div>
+                    <div class="chart-card"><h3 title="Partition distribution: Leaders, Replicas, ISR across brokers" style="cursor: help;">Partition Distribution Across Brokers</h3><div class="chart-container" id="brokerChart"></div></div>
+                    <div class="chart-card"><h3 title="Number of topics with each replication factor (RF=3 recommended for production)" style="cursor: help;">Replication Factor Distribution</h3><div class="chart-container" id="replicationChart"></div></div>
                 </div>
 
                 <div class="details-section">
@@ -853,7 +863,7 @@ export class ClusterDashboardWebview {
                             <th title="Total number of partition replicas on this broker" style="cursor: help;">Replicas</th>
                             <th title="Number of in-sync replicas on this broker" style="cursor: help;">ISR</th>
                         </tr></thead>
-                        <tbody>\${stats.brokers.sort((a, b) => a.id - b.id).map(b => \`<tr><td><strong>\${b.id}</strong></td><td title="\${b.host}">\${b.host}</td><td>\${b.port}</td><td>\${b.rack}</td><td><strong>\${b.leaderCount || b.partitionCount}</strong></td><td>\${b.replicaCount || 0}</td><td>\${b.isrCount || 0}</td></tr>\`).join('')}</tbody>
+                        <tbody>\${stats.brokers.sort((a, b) => a.id - b.id).map(b => \`<tr><td><strong>\${escapeHtml(String(b.id))}</strong></td><td title="\${escapeHtml(b.host)}">\${escapeHtml(b.host)}</td><td>\${escapeHtml(String(b.port))}</td><td>\${escapeHtml(String(b.rack ?? ''))}</td><td><strong>\${escapeHtml(String(b.leaderCount || b.partitionCount))}</strong></td><td>\${escapeHtml(String(b.replicaCount || 0))}</td><td>\${escapeHtml(String(b.isrCount || 0))}</td></tr>\`).join('')}</tbody>
                     </table>
                 </div>
 
@@ -866,7 +876,7 @@ export class ClusterDashboardWebview {
                             <th title="Number of partitions in the topic (higher = more parallelism)" style="cursor: help;">Partitions</th>
                             <th title="Number of replicas per partition (higher = more durability)" style="cursor: help;">Replication Factor</th>
                         </tr></thead>
-                        <tbody>\${stats.topicSample.map(t => \`<tr><td><strong>\${t.name}</strong></td><td>\${t.partitions}</td><td>\${t.replicas}</td></tr>\`).join('')}</tbody>
+                        <tbody>\${stats.topicSample.map(t => \`<tr><td><strong>\${escapeHtml(t.name)}</strong></td><td>\${escapeHtml(String(t.partitions))}</td><td>\${escapeHtml(String(t.replicas))}</td></tr>\`).join('')}</tbody>
                     </table>
                 </div>
 
@@ -884,10 +894,10 @@ export class ClusterDashboardWebview {
                             <tbody>
                                 \${stats.topConsumerGroups.map((cg, idx) => \`
                                     <tr>
-                                        <td title="\${cg.groupId}"><strong>\${cg.groupId}</strong></td>
-                                        <td>\${cg.memberCount}</td>
-                                        <td>\${cg.topics.length}</td>
-                                        <td><span class="state-badge state-\${cg.state.toLowerCase()}">\${cg.state}</span></td>
+                                        <td title="\${escapeHtml(cg.groupId)}"><strong>\${escapeHtml(cg.groupId)}</strong></td>
+                                        <td>\${escapeHtml(String(cg.memberCount))}</td>
+                                        <td>\${escapeHtml(String(cg.topics.length))}</td>
+                                        <td><span class="state-badge state-\${escapeHtml(cg.state.toLowerCase())}">\${escapeHtml(cg.state)}</span></td>
                                         <td>
                                             \${cg.topics.length > 0 ? \`
                                                 <button class="toggle-topics-btn"
@@ -899,7 +909,7 @@ export class ClusterDashboardWebview {
                                                 <div id="cg-\${idx}" class="topics-detail" style="display: none;" role="region">
                                                     <ul style="margin: 8px 0 0 0; padding-left: 20px; font-size: 12px;">
                                                         \${cg.topics.map(t => \`
-                                                            <li title="\${t.name}"><strong>\${t.name}</strong> (\${t.partitions} partitions)</li>
+                                                            <li title="\${escapeHtml(t.name)}"><strong>\${escapeHtml(t.name)}</strong> (\${escapeHtml(String(t.partitions))} partitions)</li>
                                                         \`).join('')}
                                                     </ul>
                                                 </div>
@@ -916,63 +926,45 @@ export class ClusterDashboardWebview {
             \`;
         }
 
+        function renderBarList(container, rows) {
+            if (!container) {
+                return;
+            }
+            const max = Math.max(1, ...rows.map(r => r.value));
+            container.innerHTML = rows.map(row => \`
+                <div style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px;">
+                    <div style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="\${escapeHtml(row.label)}">\${escapeHtml(row.label)}</div>
+                    <div style="flex:1;background:var(--vscode-progressBar-background);height:10px;border-radius:4px;overflow:hidden;">
+                        <div style="width:\${Math.round((row.value / max) * 100)}%;height:100%;background:var(--vscode-button-background);"></div>
+                    </div>
+                    <div style="width:40px;text-align:right;">\${escapeHtml(String(row.value))}</div>
+                </div>
+            \`).join('');
+        }
+
         function initCharts(stats) {
-            Chart.defaults.color = getComputedStyle(document.body).getPropertyValue('--vscode-foreground');
-            Chart.defaults.borderColor = getComputedStyle(document.body).getPropertyValue('--vscode-panel-border');
+            const stateRows = Object.keys(stats.consumerGroupStates || {}).map(label => ({
+                label,
+                value: stats.consumerGroupStates[label] || 0
+            }));
+            renderBarList(document.getElementById('consumerGroupChart'), stateRows);
 
-            new Chart(document.getElementById('consumerGroupChart'), {
-                type: 'doughnut',
-                data: { labels: Object.keys(stats.consumerGroupStates), datasets: [{ data: Object.values(stats.consumerGroupStates), backgroundColor: ['rgba(75, 192, 192, 0.8)', 'rgba(255, 159, 64, 0.8)', 'rgba(255, 99, 132, 0.8)', 'rgba(153, 102, 255, 0.8)'], borderWidth: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-            });
+            const sortedBrokers = [...(stats.brokers || [])].sort((a, b) => a.id - b.id);
+            const brokerRows = sortedBrokers.map(b => ({
+                label: 'Broker ' + b.id,
+                value: b.leaderCount || b.partitionCount || 0
+            }));
+            renderBarList(document.getElementById('brokerChart'), brokerRows);
 
-            const sortedBrokers = stats.brokers.sort((a, b) => a.id - b.id);
-            new Chart(document.getElementById('brokerChart'), {
-                type: 'bar',
-                data: {
-                    labels: sortedBrokers.map(b => 'Broker ' + b.id),
-                    datasets: [
-                        {
-                            label: 'Leaders',
-                            data: sortedBrokers.map(b => b.leaderCount || b.partitionCount || 0),
-                            backgroundColor: 'rgba(54, 162, 235, 0.8)',
-                            borderWidth: 0
-                        },
-                        {
-                            label: 'Replicas',
-                            data: sortedBrokers.map(b => b.replicaCount || 0),
-                            backgroundColor: 'rgba(75, 192, 192, 0.8)',
-                            borderWidth: 0
-                        },
-                        {
-                            label: 'ISR',
-                            data: sortedBrokers.map(b => b.isrCount || 0),
-                            backgroundColor: 'rgba(255, 159, 64, 0.8)',
-                            borderWidth: 0
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
-                    plugins: {
-                        legend: { display: true, position: 'top' },
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y
-                            }
-                        }
-                    }
-                }
-            });
-
-            const replicationFactors = stats.topicSample.reduce((acc, t) => { acc[t.replicas] = (acc[t.replicas] || 0) + 1; return acc; }, {});
-            new Chart(document.getElementById('replicationChart'), {
-                type: 'pie',
-                data: { labels: Object.keys(replicationFactors).map(rf => 'RF ' + rf), datasets: [{ data: Object.values(replicationFactors), backgroundColor: ['rgba(255, 99, 132, 0.8)', 'rgba(54, 162, 235, 0.8)', 'rgba(255, 206, 86, 0.8)', 'rgba(75, 192, 192, 0.8)'], borderWidth: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-            });
+            const replicationFactors = (stats.topicSample || []).reduce((acc, t) => {
+                acc[t.replicas] = (acc[t.replicas] || 0) + 1;
+                return acc;
+            }, {});
+            const rfRows = Object.keys(replicationFactors).map(rf => ({
+                label: 'RF ' + rf,
+                value: replicationFactors[rf]
+            }));
+            renderBarList(document.getElementById('replicationChart'), rfRows);
         }
 
         function toggleTopicsTable(id) {

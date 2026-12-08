@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import { Logger } from '../infrastructure/Logger';
+import { escapeHtml } from '../utils/htmlEscape';
 
 export interface WebviewConfig {
     /** Unique identifier for this webview type */
@@ -142,11 +143,10 @@ export abstract class BaseWebview {
     }
 
     /**
-     * Escape HTML special characters
+     * Escape HTML special characters for safe interpolation into HTML.
      */
     protected escapeHtml(text: string): string {
-        const div = { textContent: text };
-        return (div as any).textContent || '';
+        return escapeHtml(text);
     }
 
     /**

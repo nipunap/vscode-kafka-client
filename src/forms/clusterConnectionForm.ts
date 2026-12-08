@@ -394,8 +394,31 @@ export class ClusterConnectionForm {
         );
 
         if (needsCerts !== 'Yes') {
+            const verificationChoice = await vscode.window.showQuickPick(
+                [
+                    {
+                        label: 'Verify certificates (recommended)',
+                        description: 'Reject unauthorized TLS certificates',
+                        rejectUnauthorized: true
+                    },
+                    {
+                        label: 'Disable certificate verification',
+                        description: 'Insecure — vulnerable to MITM attacks',
+                        rejectUnauthorized: false
+                    }
+                ] as Array<vscode.QuickPickItem & { rejectUnauthorized: boolean }>,
+                {
+                    placeHolder: 'TLS certificate verification',
+                    ignoreFocusOut: true
+                }
+            );
+
+            if (!verificationChoice) {
+                return undefined;
+            }
+
             return {
-                rejectUnauthorized: false
+                rejectUnauthorized: verificationChoice.rejectUnauthorized
             };
         }
 
