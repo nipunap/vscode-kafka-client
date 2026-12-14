@@ -4,6 +4,20 @@ All notable changes to the "Kafka Client" extension will be documented in this f
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.12.12](https://github.com/nipunap/vscode-kafka-client/compare/v0.12.10...v0.12.12) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* allow cancelled CI checks in release gate ([b23ccbb](https://github.com/nipunap/vscode-kafka-client/commit/b23ccbbeab942d199296a44df6ff25e9120b86f8))
+* apply cancelled CI conclusions to the real release gate ([2b5c745](https://github.com/nipunap/vscode-kafka-client/commit/2b5c74559da17aaacb050077924e6f2e6a24448d))
+* close XSS and credential gaps with regression coverage ([ae988d9](https://github.com/nipunap/vscode-kafka-client/commit/ae988d90aa95678a6d5924003ba206a520bb30d4))
+* close XSS and credential gaps with regression coverage ([#62](https://github.com/nipunap/vscode-kafka-client/issues/62)) ([c9edb73](https://github.com/nipunap/vscode-kafka-client/commit/c9edb7396d13138051f9690cef9df47a7100e71f))
+* restore mocha 11 for Extension Host CI tests ([8b2c09d](https://github.com/nipunap/vscode-kafka-client/commit/8b2c09d5168d6a294746b8aa731507be964102c0))
+* treat abandoned matrix results as soft CI passes ([20ca1ac](https://github.com/nipunap/vscode-kafka-client/commit/20ca1ac5bbf74029b79e7dffe4348e7acea5739a))
+* unblock Dependabot transitive security updates ([f2790dd](https://github.com/nipunap/vscode-kafka-client/commit/f2790dd25ec05010326fa6276d5dcdbf29780c92))
+* unblock Dependabot transitive security updates ([#65](https://github.com/nipunap/vscode-kafka-client/issues/65)) ([75247d0](https://github.com/nipunap/vscode-kafka-client/commit/75247d03738994194cb3bba4f69b60bb39427c67)), closes [#64](https://github.com/nipunap/vscode-kafka-client/issues/64) [#63](https://github.com/nipunap/vscode-kafka-client/issues/63)
+
 ## [0.12.11](https://github.com/nipunap/vscode-kafka-client/compare/v0.12.10...v0.12.11) (2026-12-14)
 
 
