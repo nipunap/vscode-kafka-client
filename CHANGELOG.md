@@ -4,6 +4,16 @@ All notable changes to the "Kafka Client" extension will be documented in this f
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.12.11](https://github.com/nipunap/vscode-kafka-client/compare/v0.12.10...v0.12.11) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* close XSS and credential gaps with regression coverage ([ae988d9](https://github.com/nipunap/vscode-kafka-client/commit/ae988d90aa95678a6d5924003ba206a520bb30d4))
+* close XSS and credential gaps with regression coverage ([#62](https://github.com/nipunap/vscode-kafka-client/issues/62)) ([c9edb73](https://github.com/nipunap/vscode-kafka-client/commit/c9edb7396d13138051f9690cef9df47a7100e71f))
+* restore mocha 11 for Extension Host CI tests ([8b2c09d](https://github.com/nipunap/vscode-kafka-client/commit/8b2c09d5168d6a294746b8aa731507be964102c0))
+* unblock Dependabot transitive security updates ([f2790dd](https://github.com/nipunap/vscode-kafka-client/commit/f2790dd25ec05010326fa6276d5dcdbf29780c92))
+
 ## [0.12.10](https://github.com/nipunap/vscode-kafka-client/compare/v0.12.9...v0.12.10) (2026-04-26)
 
 

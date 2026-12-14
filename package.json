@@ -2,7 +2,7 @@
   "name": "vscode-kafka-client",
   "displayName": "Kafka Client",
   "description": "Full-featured Kafka client with AWS MSK support, IAM authentication, role assumption, and auto-discovery",
-  "version": "0.12.10",
+  "version": "0.12.11",
   "publisher": "NipunaPerera",
   "license": "GPL-3.0",
   "pricing": "Free",
@@ -657,10 +657,13 @@
     "release:patch": "commit-and-tag-version --release-as patch"
   },
   "overrides": {
-    "serialize-javascript": "7.0.5",
+    "serialize-javascript": "7.1.5",
     "diff": "8.0.3",
-    "fast-xml-parser": "5.7.2",
-    "brace-expansion": "5.0.8"
+    "fast-xml-parser": "5.12.1",
+    "brace-expansion": "5.0.12",
+    "glob": "14.0.9",
+    "minimatch": "11.0.13",
+    "@azure/msal-node": "7.2.4"
   },
   "devDependencies": {
     "@types/ini": "^4.1.1",
@@ -678,7 +681,7 @@
     "globals": "^16.4.0",
     "mocha": "^11.7.6",
     "npm-run-all": "^1.1.3",
-    "ovsx": "^1.0.2",
+    "ovsx": "^1.5.0",
     "sinon": "^21.0.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.2"
