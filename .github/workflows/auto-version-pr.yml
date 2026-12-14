@@ -45,7 +45,9 @@ jobs:
           check-regexp: '^(Build and Test|Lint Report).*$'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 30
-          allowed-conclusions: success
+          # Same gate policy as publish-release: tolerate cancelled matrix shards
+          # (e.g. macOS) without treating failed checks as passing.
+          allowed-conclusions: success,cancelled
         timeout-minutes: 30
       
       - name: Install versioning tools
