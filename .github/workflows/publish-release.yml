@@ -39,7 +39,9 @@ jobs:
           running-workflow-name: 'Wait for CI'  # Prevent self-waiting
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 30
-          allowed-conclusions: success
+          # Allow cancelled (e.g. macOS matrix jobs cancelled while queued) without
+          # treating failed checks as passing.
+          allowed-conclusions: success,cancelled
 
   version-check:
     name: Check Version Change

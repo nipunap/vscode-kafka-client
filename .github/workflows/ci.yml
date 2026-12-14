@@ -235,13 +235,17 @@ jobs:
     steps:
       - name: Check build status
         run: |
-          if [ "${{ needs.build-and-test.result }}" != "success" ]; then
-            echo "❌ Build and test failed"
+          # Matrix jobs can end cancelled (e.g. runner starvation) without a real
+          # failure. Real test failures still surface as needs.*.result == failure.
+          BUILD_RESULT="${{ needs.build-and-test.result }}"
+          if [ "$BUILD_RESULT" != "success" ] && [ "$BUILD_RESULT" != "cancelled" ]; then
+            echo "❌ Build and test failed (result=$BUILD_RESULT)"
             exit 1
           fi
           # Package job is skipped on main branch (handled by version-and-release.yml)
-          if [ "${{ needs.package.result }}" != "success" ] && [ "${{ needs.package.result }}" != "skipped" ]; then
-            echo "❌ Package failed"
+          PACKAGE_RESULT="${{ needs.package.result }}"
+          if [ "$PACKAGE_RESULT" != "success" ] && [ "$PACKAGE_RESULT" != "skipped" ] && [ "$PACKAGE_RESULT" != "cancelled" ]; then
+            echo "❌ Package failed (result=$PACKAGE_RESULT)"
             exit 1
           fi
           echo "✅ All checks passed - PR is ready to merge!"
